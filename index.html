@@ -375,8 +375,8 @@ const ALT={en:["Aid trucks cross a snowy border gate while elderly families wait
 ko:["눈 내린 국경 관문을 지나는 구호 트럭과 옛 사진을 든 이산가족","자물쇠가 채워진 공단 정문 앞에 선 양측 관계자","밤바다에서 교전하는 두 경비정","악수를 청하는 두 거대한 손 사이에 선 지도자","얼어붙은 국경 강을 건너는 가족들과 지켜보는 경비병","두꺼운 보고서와 분단 지도를 앞에 둔 지친 지도자"]};
 function scene(name,alt,tag,stamp,clip){
   const m=clip&&!matchMedia("(prefers-reduced-motion:reduce)").matches
-    ?`<video src="img/${clip}.mp4" poster="img/${name}.jpg" autoplay muted loop playsinline aria-label="${esc(alt)}"></video>`
-    :`<img src="img/${name}.jpg" alt="${esc(alt)}">`;
+    ?`<video src="${clip}.mp4" poster="${name}.jpg" autoplay muted loop playsinline aria-label="${esc(alt)}"></video>`
+    :`<img src="${name}.jpg" alt="${esc(alt)}">`;
   return `<div class="scene">${m}${tag?`<span class="tag">${esc(tag)}</span>`:""}${stamp?`<span class="stamp">${esc(stamp)}</span>`:""}</div>`;
 }
 function chips(fx,u){
@@ -437,7 +437,7 @@ function render(){
     h+=`<div class="reveal">
       <div class="rv"><b>${u.gov}</b><p><strong>${esc(g.t[L])}</strong></p><p>${esc(g.r[L])}</p>${chips(S.gfx,u)}</div>
       <div class="rv cit"><b>${u.cit}</b><p><strong>${esc(ci.t[L])}</strong></p><p>${esc(CIT_R[S.turn][S.c][L])}</p><p>${ci.m>1?u.amp:ci.m<1?u.blunt:u.own}</p>${chips(ci.fx,u)}</div>
-      <div class="rv ev"><b><span class="dice">🎲</span> ${u.evt}</b><img class="evimg" src="img/ev${S.ev}.jpg" alt=""><p>${esc(e.t[L])}</p>${chips(e.fx,u)}</div>
+      <div class="rv ev"><b><span class="dice">🎲</span> ${u.evt}</b><img class="evimg" src="ev${S.ev}.jpg" alt=""><p>${esc(e.t[L])}</p>${chips(e.fx,u)}</div>
       </div><button class="next" id="next">${u.next}</button>`;
   }
   c.innerHTML=h;
