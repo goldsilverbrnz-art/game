@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Divided: the Korea chapter</title>
+<meta name="claude:search" content="A two-player choice-based decision game prototype about a divided country. One player is the Government and the other is the Citizens; on one shared phone they each secretly pick one of four options every turn for six turns, their picks strengthen or weaken each other, a random event card is drawn, and four meters (economy, security, public trust, foreign relations) rise and fall. The final road is decided by the government proposal, a citizen referendum and a dice roll for the other side, leading to one of five endings. It can also be played solo, in English or Korean, and looks like a paper briefing dossier with comic illustrations.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Nanum+Myeongjo:wght@700;800&display=swap">
+<style>
+/* Layout: one narrow dossier column; meters on top, briefing card below, choices as stacked buttons. Single light theme by choice. */
+:root{
+  --paper:#e9ecee; --sheet:#f8f9f7; --ink:#1c2733; --muted:#5a6672; --line:#c3cad0; --stamp:#a8322b; --up:#2f6b4f; --down:#a8322b;
+  --display:"Nanum Myeongjo","Noto Serif KR",Georgia,serif; --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--stamp);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.top h1{font-size:1.7rem;line-height:1.2}
+.tag{display:inline-block;border:1.5px solid var(--stamp);color:var(--stamp);font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:3px;margin-top:6px}
+.lang{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--sheet)}
+.lang button{border:0;background:transparent;padding:6px 12px;font-size:.85rem;font-weight:500}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--sheet)}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 id="title">Divided: the Korea chapter</h1>
+      <span class="tag" id="proto">Prototype · fictional scenario</span>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button id="lang-en" aria-pressed="true">English</button>
+      <button id="lang-ko" aria-pressed="false">한국어</button>
+    </div>
+  </header>
+
+<style>
+.meters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.meter{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:10px}
+.meter .name{font-size:.78rem;color:var(--muted);font-weight:500}
+.meter .val{font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+.meter .delta{font-size:.8rem;font-weight:600;margin-left:6px;font-variant-numeric:tabular-nums}
+.meter .delta.up{color:var(--up)} .meter .delta.down{color:var(--down)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);transition:width .4s}
+.meter.low .bar i{background:var(--down)}
+@media (max-width:520px){.meters{grid-template-columns:repeat(2,1fr)}}
+</style>
+  <section class="meters" id="meters" aria-live="polite"></section>
+
+<style>
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.when{font-size:.8rem;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.scene{position:relative;margin:-22px -22px 0;border-radius:10px 10px 0 0;overflow:hidden;aspect-ratio:16/9;background:#cfd3d6;border-bottom:1.5px solid var(--ink)}
+.scene img,.scene video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.scene img{animation:drift 14s ease-out both}
+.scene .tag{position:absolute;left:12px;bottom:12px;background:var(--ink);color:var(--sheet);font-size:.74rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:4px}
+.scene .stamp{position:absolute;right:16px;top:14px;border:3px solid var(--stamp);color:var(--stamp);background:rgba(255,255,255,.82);font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:6px;transform:rotate(-7deg);animation:thud .45s cubic-bezier(.2,1.6,.4,1) .25s both}
+@keyframes drift{from{transform:scale(1.07)}to{transform:scale(1)}}
+@keyframes thud{from{opacity:0;transform:rotate(-7deg) scale(2.2)}to{opacity:1;transform:rotate(-7deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.scene img,.scene .stamp{animation:none}}
+.card h2{font-size:1.35rem;line-height:1.3}
+.card p{margin:0;max-width:62ch}
+.choices{display:flex;flex-direction:column;gap:10px}
+.choice{text-align:left;background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px;font-weight:500}
+.choice:hover{background:var(--ink);color:var(--sheet)}
+.result{border-left:4px solid var(--stamp);padding:4px 0 4px 14px;color:var(--ink)}
+.picked{font-weight:600}
+.next{align-self:flex-start;background:var(--stamp);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600}
+.ending-label{color:var(--stamp);font-weight:600;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+.note{background:var(--paper);border-radius:8px;padding:12px 14px;font-size:.92rem}
+.note b{display:block;font-size:.78rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.foot{font-size:.82rem;color:var(--muted)}
+</style>
+<style>
+.role{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:4px;color:#fff}
+.role.gov{background:var(--ink)} .role.cit{background:var(--stamp)}
+.choice[disabled]{opacity:.5;cursor:not-allowed;border-style:dashed}
+.choice[disabled]:hover{background:#fff;color:inherit}
+.choice small{display:block;font-weight:400;color:var(--muted);font-size:.8rem;margin-top:2px}
+.reveal{display:flex;flex-direction:column;gap:10px}
+.rv{border-left:4px solid var(--ink);padding:2px 0 2px 12px}
+.rv.cit{border-color:var(--stamp)} .rv.ev{border-color:#b08a2e}
+.rv b{display:block;font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rv p{margin:2px 0 0}
+.chips{font-size:.8rem;font-variant-numeric:tabular-nums;color:var(--muted);margin-top:2px}
+.chips .up{color:var(--up);font-weight:600} .chips .down{color:var(--down);font-weight:600}
+.dice{display:inline-block;animation:roll .6s ease-out both}
+@keyframes roll{from{transform:rotate(-200deg) scale(.4);opacity:0}to{transform:none;opacity:1}}
+.evimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:1.5px solid var(--ink);margin:6px 0 4px}
+.modes{display:flex;flex-direction:column;gap:10px}
+.how{background:var(--paper);border-radius:8px;padding:12px 14px;font-size:.92rem;display:flex;flex-direction:column;gap:4px}
+.how b{font-size:.78rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+</style>
+  <main class="card" id="card"></main>
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+const TURNS = [
+ {when:{en:"Year 1 · Winter",ko:"1년 차 · 겨울"},
+  head:{en:"The North asks for food",ko:"북쪽이 식량을 요청합니다"},
+  text:{en:"A bad harvest has hit the North. Its government asks you for food aid. Families separated since the war are asking you for something too: a chance to meet before they die.",
+        ko:"북쪽에 흉년이 들었습니다. 북쪽 정부가 식량 지원을 요청합니다. 전쟁 때 헤어진 가족들도 당신에게 부탁합니다. 죽기 전에 한 번만 만나게 해 달라고요."},
+  opts:[
+   {t:{en:"Send the food with no conditions.",ko:"조건 없이 식량을 보낸다."},fx:[-5,-5,-5,10],p:{integrate:1},
+    r:{en:"The trucks cross the border. Abroad you are praised. At home people ask where the food really went.",ko:"트럭이 경계선을 넘습니다. 해외에서는 칭찬이 나오고, 국내에서는 그 식량이 정말 어디로 갔느냐는 말이 나옵니다."}},
+   {t:{en:"Send it in exchange for family reunions and inspectors.",ko:"이산가족 상봉과 분배 감시를 조건으로 보낸다."},fx:[-3,0,5,5],p:{federate:1},
+    r:{en:"After weeks of haggling, two hundred families meet for three days. The cameras make it a national event.",ko:"몇 주의 줄다리기 끝에 이백 가족이 사흘 동안 만납니다. 그 장면이 전국에 방송됩니다."}},
+   {t:{en:"Refuse until the weapons tests stop.",ko:"무기 실험을 멈출 때까지 거절한다."},fx:[0,5,3,-10],p:{status:1},
+    r:{en:"Your supporters call it firm. Aid groups call it cruel. The tests continue.",ko:"지지자들은 단호하다고 하고, 구호 단체들은 잔인하다고 합니다. 실험은 계속됩니다."}}
+  ]},
+ {when:{en:"Year 1 · Summer",ko:"1년 차 · 여름"},
+  head:{en:"The factory zone",ko:"공단"},
+  text:{en:"A shared factory zone near the border has been closed for years. The North offers to reopen it: your companies, their workers. Your allies warn that the wages will end up funding the military.",
+        ko:"경계선 근처의 공동 공단이 몇 년째 닫혀 있습니다. 북쪽이 다시 열자고 제안합니다. 당신네 기업과 그쪽 노동자가 함께 일하는 곳입니다. 동맹국들은 임금이 결국 군사비로 흘러갈 거라고 경고합니다."},
+  opts:[
+   {t:{en:"Reopen it now.",ko:"지금 바로 다시 연다."},fx:[10,-8,-3,-5],p:{integrate:2},
+    r:{en:"The factories hum again and small firms get cheap labor. Your allies stop sharing some intelligence.",ko:"공장이 다시 돌아가고 중소기업들이 싼 인력을 얻습니다. 동맹국들은 일부 정보 공유를 끊습니다."}},
+   {t:{en:"Reopen it only after your allies agree.",ko:"동맹국들이 동의한 뒤에만 연다."},fx:[4,-2,0,6],p:{federate:1},
+    r:{en:"It takes eight months and half the factories. But nobody abroad is surprised, and nobody is angry.",ko:"여덟 달이 걸리고 공장은 절반만 엽니다. 그래도 해외에서 놀라거나 화내는 나라는 없습니다."}},
+   {t:{en:"Keep it closed and spend the money at home.",ko:"닫아 둔 채 그 돈을 국내에 쓴다."},fx:[3,0,4,-4],p:{status:1},
+    r:{en:"Border towns get new roads. The North calls you a puppet and stops answering the phone.",ko:"접경 마을에 새 도로가 깔립니다. 북쪽은 당신을 꼭두각시라 부르고 전화를 받지 않습니다."}}
+  ]},
+ {when:{en:"Year 2 · Spring",ko:"2년 차 · 봄"},
+  head:{en:"Shots at sea",ko:"바다 위의 총성"},
+  text:{en:"Patrol boats from both sides exchange fire near the sea border. Two of your sailors are wounded. It is 3 a.m. and your generals are waiting for an order.",
+        ko:"해상 경계선 근처에서 양쪽 경비정이 총격을 주고받았습니다. 당신 쪽 수병 두 명이 다쳤습니다. 새벽 세 시, 장군들이 명령을 기다립니다."},
+  opts:[
+   {t:{en:"Strike back hard.",ko:"강하게 보복한다."},fx:[-6,10,6,-10],p:{absorb:1},
+    r:{en:"A Northern base burns. Your approval jumps and the stock market drops. Three neighbors call for restraint, meaning yours.",ko:"북쪽 기지 하나가 불탑니다. 지지율은 오르고 주가는 떨어집니다. 이웃 세 나라가 자제를 촉구합니다. 당신에게 하는 말입니다."}},
+   {t:{en:"Answer in kind, then reopen the hotline.",ko:"받은 만큼만 대응하고 직통 전화를 다시 연다."},fx:[0,3,-2,5],p:{federate:1},
+    r:{en:"One warning shot for each shot fired, then a phone call. Nobody is satisfied and nobody else is hurt.",ko:"맞은 만큼 경고 사격을 하고 전화를 겁니다. 만족하는 사람은 없고, 더 다치는 사람도 없습니다."}},
+   {t:{en:"Hold fire and call for talks.",ko:"사격을 멈추고 대화를 제안한다."},fx:[0,-8,-8,8],p:{integrate:1},
+    r:{en:"The talks happen. So do the protests outside your office, led by the sailors' families.",ko:"대화는 열립니다. 집무실 앞에서는 다친 수병의 가족들이 앞장선 시위도 열립니다."}}
+  ]},
+ {when:{en:"Year 2 · Autumn",ko:"2년 차 · 가을"},
+  head:{en:"Two big friends",ko:"두 강대국"},
+  text:{en:"Your main ally and your biggest trading partner are rivals, and both want to know where you stand. Each can hurt you: one guards your border, the other buys a quarter of what you sell.",
+        ko:"당신의 주요 동맹국과 최대 교역국은 서로 경쟁 관계입니다. 둘 다 당신이 어느 편인지 묻습니다. 둘 다 당신을 아프게 할 수 있습니다. 한쪽은 국경을 지켜 주고, 다른 쪽은 수출품의 4분의 1을 사 갑니다."},
+  opts:[
+   {t:{en:"Stand with the ally.",ko:"동맹국 편에 선다."},fx:[-6,10,0,-6],p:{absorb:1},
+    r:{en:"New missile defenses arrive. So does a quiet boycott of your cars, phones and pop stars.",ko:"새 미사일 방어 체계가 들어옵니다. 당신네 자동차와 휴대전화, 가수들에 대한 조용한 불매도 시작됩니다."}},
+   {t:{en:"Keep both happy as long as you can.",ko:"최대한 양쪽 모두와 잘 지낸다."},fx:[5,-4,-3,4],p:{integrate:1},
+    r:{en:"Trade keeps flowing. Your ally starts using the word “unreliable” in private.",ko:"교역은 이어집니다. 동맹국은 비공개 자리에서 ‘믿기 어렵다’는 말을 쓰기 시작합니다."}},
+   {t:{en:"Go your own way and deal with the North directly.",ko:"독자 노선으로 북쪽과 직접 상대한다."},fx:[-2,-8,6,-8],p:{federate:1},
+    r:{en:"Crowds love the independence. Both big powers quietly reduce what they are willing to do for you.",ko:"사람들은 자주적인 모습에 환호합니다. 두 강대국은 당신을 위해 해 줄 일을 조용히 줄입니다."}}
+  ]},
+ {when:{en:"Year 3 · Winter",ko:"3년 차 · 겨울"},
+  head:{en:"People at the river",ko:"강가의 사람들"},
+  text:{en:"The North's economy is failing. Thousands of people are crossing the border river on foot, some carrying children. Your border guards ask what to do.",
+        ko:"북쪽 경제가 무너지고 있습니다. 수천 명이 걸어서 국경의 강을 건너고 있고, 아이를 안은 사람도 있습니다. 국경 경비대가 어떻게 할지 묻습니다."},
+  opts:[
+   {t:{en:"Open the border to everyone.",ko:"모두에게 국경을 연다."},fx:[-10,-4,-8,8],p:{absorb:2},
+    r:{en:"Gyms and schools fill with families. The world sends praise and very little money. Rents rise in the border cities.",ko:"체육관과 학교가 가족들로 찹니다. 세계는 칭찬을 보내고 돈은 조금만 보냅니다. 접경 도시의 집세가 오릅니다."}},
+   {t:{en:"Take a set number and send aid across the river.",ko:"정해진 인원만 받고 강 건너로 구호품을 보낸다."},fx:[-5,0,-2,5],p:{integrate:1},
+    r:{en:"A lottery decides who enters. It is orderly, and it means telling most people no.",ko:"추첨으로 들어올 사람을 정합니다. 질서는 지켜지지만, 대부분에게 안 된다고 말해야 합니다."}},
+   {t:{en:"Seal the border.",ko:"국경을 봉쇄한다."},fx:[0,5,4,-10],p:{status:2},
+    r:{en:"The crossings stop. A photograph from the riverbank runs on front pages around the world.",ko:"월경이 멈춥니다. 강가에서 찍힌 사진 한 장이 전 세계 신문 1면에 실립니다."}}
+  ]},
+ {when:{en:"Year 3 · Summer",ko:"3년 차 · 여름"},
+  head:{en:"The offer",ko:"제안"},
+  text:{en:"The North's leadership, weakened, sends a message: it is ready to talk about the future of the peninsula. Your economists hand you an estimate of what unification would cost. It has thirteen digits. This is your last decision in office.",
+        ko:"힘이 빠진 북쪽 지도부가 전갈을 보냅니다. 한반도의 앞날을 이야기할 준비가 됐다고요. 경제 참모들이 통일 비용 추정치를 건넵니다. 열세 자리 숫자입니다. 이것이 임기 중 마지막 결정입니다."},
+  final:true,
+  opts:[
+   {t:{en:"Unify now, under your system.",ko:"지금, 우리 체제로 통일한다."},fx:[-20,5,-5,-5],end:"absorb",r:{en:"",ko:""}},
+   {t:{en:"Form a shared government, step by step.",ko:"단계적으로 공동 정부를 만든다."},fx:[-8,-5,-3,8],end:"federate",r:{en:"",ko:""}},
+   {t:{en:"Join the two economies first. Leave politics for later.",ko:"경제부터 합치고 정치는 나중으로 미룬다."},fx:[5,0,-3,3],end:"integrate",r:{en:"",ko:""}},
+   {t:{en:"Decline. Keep things as they are.",ko:"거절하고 지금 상태를 유지한다."},fx:[0,3,2,-5],end:"status",r:{en:"",ko:""}}
+  ]}
+];
+const ENDS = {
+ absorb:{key:0,ok:30,
+  head:{en:"One country, one bill",ko:"하나의 나라, 한 장의 청구서"},
+  good:{en:"The border posts come down in a single summer. Your economy was strong enough to carry the cost, though taxes rise for a generation. People from the North are citizens now, and many feel like guests.",
+        ko:"한 해 여름 만에 경계 초소가 철거됩니다. 경제가 그 비용을 버틸 만큼 튼튼했지만, 세금은 한 세대 동안 오릅니다. 북쪽 사람들은 이제 같은 국민이지만, 많은 이가 손님처럼 느낍니다."},
+  bad:{en:"The border posts come down in a single summer. Your economy was already tired, and the cost breaks the budget. Within two years, voters in the South are asking who agreed to this.",
+       ko:"한 해 여름 만에 경계 초소가 철거됩니다. 경제는 이미 지쳐 있었고, 비용이 예산을 무너뜨립니다. 두 해가 안 돼 남쪽 유권자들이 묻습니다. 누가 이걸 하자고 했느냐고요."},
+  hist:{en:"Germany unified this way in 1990. East Germany joined West Germany's system, and the West paid for decades.",ko:"독일이 1990년에 이 길로 통일했습니다. 동독이 서독 체제에 들어갔고, 서독은 수십 년 동안 비용을 댔습니다."}},
+ federate:{key:1,ok:35,
+  head:{en:"Two governments, one table",ko:"두 정부, 하나의 탁자"},
+  good:{en:"Two governments keep running their own halves and share a council for defense and trade. It is slow and full of vetoes. It holds, because neither army feels threatened.",
+        ko:"두 정부가 각자 절반을 운영하면서 국방과 무역은 공동 회의에서 다룹니다. 느리고 거부권투성이입니다. 그래도 유지됩니다. 어느 쪽 군대도 위협을 느끼지 않기 때문입니다."},
+  bad:{en:"Two governments share a council for defense and trade. But your security was weak going in, and the two armies never trust each other. Every disagreement becomes a crisis.",
+       ko:"두 정부가 국방과 무역을 공동 회의에서 다룹니다. 하지만 시작할 때 안보가 약했고, 두 군대는 끝내 서로를 믿지 못합니다. 의견이 갈릴 때마다 위기가 됩니다."},
+  hist:{en:"North and South Yemen merged their governments in 1990. Four years later the two sides fought a civil war.",ko:"남예멘과 북예멘은 1990년에 정부를 합쳤습니다. 4년 뒤 양쪽은 내전을 치렀습니다."}},
+ integrate:{key:2,ok:35,
+  head:{en:"Trains before treaties",ko:"조약보다 기차가 먼저"},
+  good:{en:"Rail lines reconnect and Northern workers earn Southern wages. The border stays, but it gets easier to cross every year. Nobody can say when, or whether, it ends in one country.",
+        ko:"철도가 다시 이어지고 북쪽 노동자들이 남쪽 수준의 임금을 받습니다. 경계선은 남아 있지만 해마다 넘기 쉬워집니다. 이것이 언제 한 나라로 끝날지, 끝나기는 할지 아무도 모릅니다."},
+  bad:{en:"Rail lines reconnect and trade grows. But your public never believed in it, and the next government campaigns on undoing it. The trains run half empty.",
+       ko:"철도가 다시 이어지고 교역이 늡니다. 하지만 국민은 이 길을 믿은 적이 없고, 다음 정부는 이를 되돌리겠다는 공약으로 당선됩니다. 기차는 반쯤 빈 채로 다닙니다."},
+  hist:{en:"East and West Germany traded and allowed family visits from the early 1970s, almost twenty years before they became one country.",ko:"동독과 서독은 1970년대 초부터 교역하고 가족 방문을 허용했습니다. 한 나라가 되기 거의 20년 전부터입니다."}},
+ status:{key:3,ok:35,
+  head:{en:"The line stays",ko:"선은 그대로"},
+  good:{en:"You decline. Nothing breaks and nothing heals. Your allies understand, the border stays quiet, and the question passes to whoever comes after you.",
+        ko:"당신은 거절합니다. 깨지는 것도 없고 낫는 것도 없습니다. 동맹국들은 이해하고, 경계선은 조용하고, 질문은 다음 사람에게 넘어갑니다."},
+  bad:{en:"You decline. Abroad, few governments are still listening to you, and the North turns to other partners. The division becomes somebody else's project.",
+       ko:"당신은 거절합니다. 해외에서 당신 말을 듣는 정부는 이제 많지 않고, 북쪽은 다른 상대를 찾습니다. 분단은 다른 누군가의 사업이 됩니다."},
+  hist:{en:"Cyprus has been divided since 1974. Several plans to reunite it have been voted down or abandoned.",ko:"키프로스는 1974년부터 갈라져 있습니다. 여러 통일안이 투표에서 부결되거나 중단됐습니다."}},
+ collapse:{
+  head:{en:"Your government falls",ko:"정부가 무너집니다"},
+  good:{en:"",ko:""},
+  bad:{en:"One of the four things a government needs has run out. Your coalition breaks and an early election is called. The decision about the peninsula will be made by someone else.",
+       ko:"정부에 필요한 네 가지 중 하나가 바닥났습니다. 연립 정부가 깨지고 조기 선거가 열립니다. 한반도에 대한 결정은 다른 사람이 내리게 됩니다."},
+  hist:{en:"Leaders who run out of money, safety, public trust or friends rarely get to finish what they started.",ko:"돈, 안전, 국민의 신뢰, 우방 가운데 하나라도 바닥난 지도자는 시작한 일을 끝내기 어렵습니다."}}
+};
+
+// ---------- Two-player layer ----------
+// Government options added to each turn (4th choice). fx = [economy, security, public, foreign]
+const GOV_EXTRA = [
+ {t:{en:"Send it quietly through aid groups, with no announcement.",ko:"발표 없이 구호 단체를 통해 조용히 보낸다."},fx:[-3,-2,2,3],p:{integrate:1},
+  r:{en:"The sacks carry no flag. Nobody thanks you and nobody protests, until a newspaper finds out.",ko:"쌀자루에는 아무 표시도 없습니다. 고맙다는 사람도 항의하는 사람도 없습니다. 신문이 알아내기 전까지는요."}},
+ {t:{en:"Reopen it, but pay wages in food and medicine, not cash.",ko:"다시 열되 임금은 현금 대신 식량과 의약품으로 준다."},fx:[5,-3,2,-1],p:{federate:1},
+  r:{en:"The North grumbles and accepts half the factories. Your allies have less to complain about.",ko:"북쪽은 투덜대면서 공장 절반만 받아들입니다. 동맹국들이 문제 삼을 거리는 줄어듭니다."}},
+ {t:{en:"Take it to the UN and ask for an outside investigation.",ko:"유엔에 가져가 외부 조사를 요청한다."},fx:[0,-3,-3,8],p:{status:1},
+  r:{en:"A report will come in six months. The sailors' families wanted something sooner.",ko:"보고서는 여섯 달 뒤에 나옵니다. 다친 수병의 가족들은 더 빠른 답을 원했습니다."}},
+ {t:{en:"Hold a national debate before choosing a side.",ko:"편을 정하기 전에 국민 토론을 연다."},fx:[-2,-3,7,-4],p:{federate:1},
+  r:{en:"Town halls fill up. Both big powers wait, visibly annoyed. You have bought time and nothing else.",ko:"토론장마다 사람이 찹니다. 두 강대국은 눈에 띄게 불쾌해하며 기다립니다. 번 것은 시간뿐입니다."}},
+ {t:{en:"Ask neighboring countries to share the people and the cost.",ko:"이웃 나라들에 사람과 비용을 나눠 맡자고 요청한다."},fx:[-3,0,2,4],p:{integrate:1},
+  r:{en:"Two countries take a few hundred each. It is not enough, but you are no longer alone at the river.",ko:"두 나라가 몇백 명씩 받습니다. 충분하지 않지만, 이제 강가에 혼자 서 있지는 않습니다."}}
+];
+// index of the "open hand" government option per turn: the generals block it when security is too low
+const GOV_OPEN = [0,0,2,2,0];
+
+// Citizen options. m = how much the public's move strengthens (1.5) or blunts (0.5) the government's decision.
+const BACK = {t:{en:"Back the government, whatever it decided.",ko:"정부가 무엇을 정했든 밀어준다."},fx:[0,0,4,0],m:1.5,back:true};
+const CIT = [
+ [BACK,
+  {t:{en:"Raise money ourselves and send rice through churches and charities.",ko:"우리끼리 모금해서 교회와 구호 단체로 쌀을 보낸다."},fx:[-2,0,3,3],p:{integrate:1},m:1},
+  {t:{en:"March for the separated families: reunions first.",ko:"이산가족을 위해 행진한다. 상봉이 먼저다."},fx:[0,0,2,0],p:{federate:1},m:1},
+  {t:{en:"Protest: not one sack until the tests stop.",ko:"시위한다. 실험을 멈출 때까지 쌀 한 자루도 안 된다."},fx:[0,2,-4,-2],p:{status:1},m:.5}],
+ [BACK,
+  {t:{en:"Small-business owners line up to move in, permit or not.",ko:"중소기업 사장들이 허가가 나든 말든 입주하겠다고 줄을 선다."},fx:[4,-2,0,-2],p:{integrate:1},m:1},
+  {t:{en:"Unions demand equal pay for Northern workers.",ko:"노조가 북쪽 노동자에게도 같은 임금을 주라고 요구한다."},fx:[-2,0,3,1],p:{federate:1},m:1},
+  {t:{en:"Boycott anything made there.",ko:"거기서 만든 물건은 사지 않는다."},fx:[-3,1,-3,0],p:{status:1},m:.5}],
+ [BACK,
+  {t:{en:"Candlelight vigils: no war over a patch of sea.",ko:"촛불을 든다. 바다 한 조각 때문에 전쟁할 수는 없다."},fx:[0,-3,2,3],p:{integrate:1},m:1},
+  {t:{en:"Veterans and families demand revenge.",ko:"참전 용사와 가족들이 보복을 요구한다."},fx:[0,3,-2,-3],p:{absorb:1},m:1},
+  {t:{en:"Panic: empty the supermarkets and sell our stocks.",ko:"불안해서 마트를 털고 주식을 판다."},fx:[-6,0,-4,0],p:{status:1},m:.5}],
+ [BACK,
+  {t:{en:"Exporters lobby hard for the trading partner.",ko:"수출 기업들이 교역국 편을 들라고 강하게 로비한다."},fx:[3,-2,0,-2],p:{integrate:1},m:1},
+  {t:{en:"Rallies wave the ally's flag.",ko:"동맹국 깃발을 든 집회가 열린다."},fx:[-2,3,0,2],p:{absorb:1},m:1},
+  {t:{en:"“Neither of them”: a movement to go it alone.",ko:"‘둘 다 필요 없다’. 홀로 서자는 운동이 번진다."},fx:[-2,-2,4,-3],p:{federate:1},m:.5}],
+ [BACK,
+  {t:{en:"Open our homes: volunteers drive to the border.",ko:"우리 집을 내준다. 자원봉사자들이 국경으로 차를 몬다."},fx:[-2,0,4,3],p:{absorb:1},m:1},
+  {t:{en:"Demand a cap: help them, but over there.",ko:"상한선을 요구한다. 돕되, 강 건너에서 도와라."},fx:[0,1,0,-1],p:{integrate:1},m:1},
+  {t:{en:"Border towns blockade the roads.",ko:"접경 마을 주민들이 도로를 막는다."},fx:[0,2,-5,-4],p:{status:1},m:.5}],
+ [{t:{en:"Vote: one country, now.",ko:"투표: 지금 하나의 나라로."},end:"absorb"},
+  {t:{en:"Vote: a shared government, step by step.",ko:"투표: 단계적으로 공동 정부를."},end:"federate"},
+  {t:{en:"Vote: trade and travel first, politics later.",ko:"투표: 교류와 왕래 먼저, 정치는 나중에."},end:"integrate"},
+  {t:{en:"Vote: leave things as they are.",ko:"투표: 지금 이대로 둔다."},end:"status"}]
+];
+const CIT_R = [[{"en": "Donation drives appear in subway stations. Whatever the government chose, it now looks like the country's choice.", "ko": "지하철역마다 모금함이 놓입니다. 정부가 무엇을 골랐든 이제는 나라 전체의 선택처럼 보입니다."}, {"en": "Church basements fill with rice sacks. The trucks leave without a single official on board.", "ko": "교회 지하실에 쌀자루가 쌓입니다. 트럭은 공무원 한 명 태우지 않고 떠납니다."}, {"en": "Grandmothers carry sixty-year-old photographs down the main avenue. The evening news cannot look away.", "ko": "할머니들이 육십 년 된 사진을 들고 대로를 걷습니다. 저녁 뉴스가 눈을 떼지 못합니다."}, {"en": "Protesters pour a sack of rice on the pavement outside the ministry. The picture travels further than they do.", "ko": "시위대가 부처 앞 길바닥에 쌀 한 자루를 쏟아붓습니다. 그 사진은 시위대보다 멀리 퍼집니다."}], [{"en": "Polls swing behind the cabinet for a month. Ministers stop checking their phones during dinner.", "ko": "한 달 동안 여론이 내각 쪽으로 기웁니다. 장관들이 저녁 먹다 휴대전화를 들여다보는 일이 줄어듭니다."}, {"en": "Three hundred owners sign leases before the paperwork exists. Some have already shipped the sewing machines.", "ko": "사장 삼백 명이 서류도 나오기 전에 임대 계약서에 서명합니다. 재봉틀을 벌써 실어 보낸 사람도 있습니다."}, {"en": "The unions print one pay table for both sides of the line. Employers call it naive. Northern workers ask for copies.", "ko": "노조가 경계선 양쪽에 똑같이 적용할 임금표를 찍어 냅니다. 사용자들은 순진하다고 하고, 북쪽 노동자들은 한 부 달라고 합니다."}, {"en": "A ‘made over there’ sticker campaign spreads through the markets. Shopkeepers quietly move the goods to the back.", "ko": "‘저쪽에서 만든 물건’ 딱지 붙이기 운동이 시장에 번집니다. 가게 주인들은 물건을 슬그머니 뒤쪽으로 옮깁니다."}], [{"en": "People queue to give blood for the wounded sailors and say little else. The silence reads as trust.", "ko": "다친 수병에게 줄 피를 뽑으려고 사람들이 줄을 섭니다. 다른 말은 없습니다. 그 침묵이 신뢰로 읽힙니다."}, {"en": "Tens of thousands of candles fill the square. The generals watch it on television with the sound off.", "ko": "촛불 수만 개가 광장을 채웁니다. 장군들은 소리를 끈 채 텔레비전으로 지켜봅니다."}, {"en": "Old men in faded uniforms stand outside the naval base and read the two sailors' names aloud, every hour.", "ko": "빛바랜 군복을 입은 노인들이 해군 기지 앞에서 한 시간마다 두 수병의 이름을 소리 내어 읽습니다."}, {"en": "Instant noodles vanish from the shelves by noon. The market closes early for the first time in a decade.", "ko": "점심 전에 라면이 동납니다. 증시는 십 년 만에 처음으로 일찍 문을 닫습니다."}], [{"en": "Newspapers on both sides of politics print the same headline for once. It lasts about a week.", "ko": "성향이 다른 신문들이 모처럼 같은 제목을 답니다. 일주일쯤 갑니다."}, {"en": "Company chairmen take the same flight to the same capital. Nobody announces the trip.", "ko": "회장들이 같은 비행기를 타고 같은 수도로 갑니다. 출장을 발표한 회사는 없습니다."}, {"en": "The rally is loud and well organised. Factory towns that live on exports stay home.", "ko": "집회는 시끄럽고 잘 짜여 있습니다. 수출로 먹고사는 공장 도시들은 나오지 않습니다."}, {"en": "A slogan appears on walls overnight. Diplomats from both big powers ask their embassies who is paying for the paint.", "ko": "하룻밤 사이 담벼락마다 구호가 적힙니다. 두 강대국 외교관들이 페인트값을 누가 댔는지 대사관에 묻습니다."}], [{"en": "Border towns wait for instructions and follow them. Nobody takes the law into their own hands, in either direction.", "ko": "접경 마을들이 지침을 기다렸다가 그대로 따릅니다. 어느 쪽으로든 제멋대로 나서는 사람이 없습니다."}, {"en": "Cars with blankets in the back seat line the highway north. Spare rooms become bedrooms for strangers.", "ko": "뒷좌석에 담요를 실은 차들이 북쪽으로 가는 고속도로에 늘어섭니다. 남는 방이 낯선 이의 침실이 됩니다."}, {"en": "A petition for a yearly limit collects two million names. Most signers also donate to the camps across the river.", "ko": "연간 상한을 두자는 청원에 이백만 명이 서명합니다. 서명한 사람 대부분은 강 건너 수용소에 기부도 합니다."}, {"en": "Tractors block the bridge road. The farmers say they are not cruel, they are full.", "ko": "트랙터들이 다리로 가는 길을 막습니다. 농민들은 잔인해서가 아니라 이미 꽉 찼기 때문이라고 말합니다."}]];
+TURNS.forEach((t,i)=>{ if(i<5){ t.opts.push(GOV_EXTRA[i]); t.opts[GOV_OPEN[i]].open=true; } });
+const ROADFX = {}; TURNS[5].opts.forEach(o=>ROADFX[o.end]=o.fx);
+
+const EVENTS = [
+ {t:{en:"A typhoon floods the southern coast.",ko:"태풍으로 남해안이 물에 잠깁니다."},fx:[-6,0,0,0]},
+ {t:{en:"Exports boom: the world wants your chips.",ko:"수출이 폭발합니다. 세계가 당신네 반도체를 찾습니다."},fx:[6,0,0,0]},
+ {t:{en:"Your ally elects a leader who cares less about this peninsula.",ko:"동맹국이 한반도에 관심이 덜한 지도자를 뽑았습니다."},fx:[0,-3,0,-6]},
+ {t:{en:"A leaked memo shows ministers saying one thing and planning another.",ko:"장관들이 말과 다른 계획을 세웠다는 내부 문건이 유출됩니다."},fx:[0,0,-7,0]},
+ {t:{en:"The North tests a missile over the sea.",ko:"북쪽이 바다 위로 미사일을 시험 발사합니다."},fx:[-2,-6,0,0]},
+ {t:{en:"A joint team marches under one flag at the Games.",ko:"국제 대회에서 단일팀이 한 깃발 아래 입장합니다."},fx:[0,0,6,2]},
+ {t:{en:"A global recession arrives.",ko:"세계 경기 침체가 닥칩니다."},fx:[-5,0,-2,0]},
+ {t:{en:"A Northern general defects and brings files.",ko:"북쪽 장성 한 명이 문서를 들고 넘어옵니다."},fx:[0,6,0,-2]},
+ {t:{en:"A neighbor offers to pay for a railway through the North.",ko:"이웃 나라가 북쪽을 지나는 철도 비용을 대겠다고 합니다."},fx:[3,0,0,5]},
+ {t:{en:"A quiet season. Nothing happens, for once.",ko:"조용한 한 철입니다. 모처럼 아무 일도 없습니다."},fx:[0,0,0,0]}
+];
+
+const UI = {
+  en:{title:"Divided: the Korea chapter", proto:"Prototype · fictional scenario",
+      stats:["Economy","Security","Public trust","Foreign relations"],
+      turn:(n,t)=>`Turn ${n} of ${t}`, next:"Next turn", replay:"Play again",
+      gov:"Government", cit:"Citizens", ending:"Ending", citView:"How the same news looks from the street",
+      introH:"One peninsula, two players",
+      intro:"One of you is the Government. The other is the Citizens. Each turn you both choose in secret, on the same phone. Your choices strengthen or weaken each other, and a random event lands on top. Nobody controls the ending.",
+      m2:"Two players, one phone", m2s:"Pass the phone between turns", m1:"Solo", m1s:"You are the Government; the Citizens decide for themselves",
+      govTurn:"Government: choose in secret", citTurn:"Citizens: choose in secret",
+      passH:"Pass the phone to the Citizens", pass:"Government, look away. Citizens, your choice stays hidden until both are in.", passBtn:"I am the Citizens. Show me.",
+      lockSec:"Blocked: the generals refuse while Security is this low", lockPub:"Blocked: nobody trusts the government enough",
+      evt:"Event card", amp:"The public stood behind the decision, so it landed at full force, for better and for worse.",
+      blunt:"The street pushed back, and the decision was carried out at half strength.",
+      own:"People went their own way alongside the government.",
+      howH:"How it came to this", proposed:"The Government proposed", voted:"The Citizens voted for", agree:"Both wanted the same road.",
+      split:"They disagreed. Public trust and three years of choices tipped it toward", walked:"Then the North walked away from the table, and nothing changed.",
+      accepted:"The North accepted.", fell:"A meter hit the floor before the talks could finish.",
+      history:"In real history", noRight:"No ending here is the correct one. Each road has a price, and someone pays it.",
+      foot:"The events in this game are invented. The notes marked “In real history” describe things that happened.",
+      paths:{absorb:"fast unification",federate:"a shared government",integrate:"economic ties first",status:"keeping things as they are"}},
+  ko:{title:"갈라진 나라: 한국 편", proto:"시제품 · 가상 시나리오",
+      stats:["경제","안보","정부 신뢰","외교"],
+      turn:(n,t)=>`${t}턴 중 ${n}턴`, next:"다음 턴", replay:"다시 하기",
+      gov:"정부", cit:"국민", ending:"결말", citView:"같은 소식을 거리에서 본 모습",
+      introH:"한반도 하나, 플레이어 둘",
+      intro:"한 사람은 정부, 다른 한 사람은 국민입니다. 턴마다 같은 폰에서 서로 모르게 고릅니다. 두 선택은 서로를 키우거나 꺾고, 그 위에 돌발 사건이 떨어집니다. 결말은 누구도 혼자 정하지 못합니다.",
+      m2:"둘이서, 폰 하나로", m2s:"턴마다 폰을 넘겨 가며 합니다", m1:"혼자 하기", m1s:"당신은 정부, 국민은 알아서 움직입니다",
+      govTurn:"정부: 몰래 고르세요", citTurn:"국민: 몰래 고르세요",
+      passH:"폰을 국민에게 넘기세요", pass:"정부는 화면을 보지 마세요. 국민의 선택도 둘 다 고를 때까지 공개되지 않습니다.", passBtn:"제가 국민입니다. 보여 주세요.",
+      lockSec:"막힘: 안보가 이렇게 낮으면 장군들이 따르지 않습니다", lockPub:"막힘: 정부를 믿는 사람이 너무 적습니다",
+      evt:"돌발 사건", amp:"국민이 결정을 밀어줘서, 좋은 쪽이든 나쁜 쪽이든 효과가 온전히 나타났습니다.",
+      blunt:"거리의 반발로 결정은 절반의 힘으로만 실행됐습니다.",
+      own:"국민은 정부와 별개로 제 갈 길을 갔습니다.",
+      howH:"어떻게 여기까지 왔나", proposed:"정부의 제안", voted:"국민의 투표", agree:"둘이 같은 길을 원했습니다.",
+      split:"둘의 뜻이 갈렸습니다. 정부 신뢰와 3년간의 선택이 이쪽으로 기울였습니다", walked:"그런데 북쪽이 협상장을 떠났고, 아무것도 바뀌지 않았습니다.",
+      accepted:"북쪽이 받아들였습니다.", fell:"협상이 끝나기 전에 지표 하나가 바닥을 쳤습니다.",
+      history:"실제 역사에서는", noRight:"여기에 정답인 결말은 없습니다. 어느 길이든 값이 있고, 누군가 그 값을 치릅니다.",
+      foot:"이 게임의 사건은 지어낸 것입니다. ‘실제 역사에서는’이라고 표시된 내용만 실제로 있었던 일입니다.",
+      paths:{absorb:"빠른 통일",federate:"공동 정부",integrate:"경제 교류 우선",status:"현상 유지"}}
+};
+
+const FLOOR = 10, LOCK = 35;
+let S;
+function fresh(){
+  const deck=EVENTS.map((_,i)=>i); for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+  return {v:3,lang:(S&&S.lang)||"en",mode:null,turn:0,phase:"gov",stats:[50,50,50,50],delta:null,g:null,c:null,ev:null,gfx:null,deck,
+          paths:{absorb:0,federate:0,integrate:0,status:0},end:null,how:null};
+}
+const $=id=>document.getElementById(id);
+const clamp=v=>Math.max(0,Math.min(100,v));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const add=(a,b)=>a.map((v,k)=>v+b[k]);
+function leanOf(p){return Object.keys(p).sort((a,b)=>p[b]-p[a])[0]}
+function govLocked(i){const o=TURNS[S.turn].opts[i];return !!o.open&&S.stats[1]<=LOCK}
+function citLocked(i){const o=CIT[S.turn][i];return !!o.back&&S.stats[2]<=LOCK}
+function pickRandom(n,locked){const ok=[...Array(n).keys()].filter(i=>!locked(i));return ok[Math.floor(Math.random()*ok.length)]}
+function weighted(w){const tot=Object.values(w).reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(const k in w){r-=w[k];if(r<0)return k}return Object.keys(w)[0]}
+
+function resolve(){
+  const t=TURNS[S.turn], g=t.opts[S.g], c=CIT[S.turn][S.c];
+  let total;
+  if(t.final){
+    const trust=S.stats[2]; let road, how={gr:g.end,cr:c.end};
+    if(g.end===c.end){ road=g.end; how.agree=true; }
+    else{
+      const w={absorb:5,federate:5,integrate:5,status:5};
+      w[g.end]+=trust; w[c.end]+=100-trust; w[leanOf(S.paths)]+=25;
+      road=weighted(w); how.tipped=road;
+    }
+    const base={absorb:.2,federate:.12,integrate:.05,status:0}[road];
+    const pWalk=road==="status"?0:Math.max(.02,Math.min(.5,base+(50-S.stats[3])/300));
+    how.walked=Math.random()<pWalk; if(how.walked) road="status";
+    how.road=road; total=ROADFX[road].slice(); S.gfx=total; S.ev=null;
+    S.stats=S.stats.map((v,k)=>clamp(v+total[k])); S.delta=total; S.how=how;
+    if(S.stats.some(v=>v<=FLOOR)){ how.fell=true; S.end="collapse"; } else S.end=road;
+    return;
+  }
+  const gfx=g.fx.map(v=>Math.round(v*c.m)); S.gfx=gfx;
+  S.ev=S.deck[S.turn]; const e=EVENTS[S.ev];
+  total=add(add(gfx,c.fx),e.fx);
+  S.stats=S.stats.map((v,k)=>clamp(v+total[k])); S.delta=total;
+  for(const o of [g,c]) if(o.p) for(const k in o.p) S.paths[k]+=o.p[k];
+  if(S.stats.some(v=>v<=FLOOR)){ S.how={fell:true}; S.end="collapse"; }
+}
+function chooseGov(i){ if(govLocked(i))return; S.g=i;
+  if(S.mode===1){ S.c=pickRandom(4,citLocked); S.phase="reveal"; resolve(); } else S.phase="pass"; render(); }
+function chooseCit(i){ if(citLocked(i))return; S.c=i; S.phase="reveal"; resolve(); render(); }
+function next(){S.turn++;S.phase="gov";S.delta=null;S.g=S.c=S.ev=S.gfx=null;render()}
+function replay(){S=fresh();render()}
+function setLang(l){S.lang=l;render()}
+
+const CLIPS={2:"t3",4:"t5"};
+const ALT={en:["Aid trucks cross a snowy border gate while elderly families wait with old photographs","A padlocked factory zone with officials from both sides standing at the gate","Two patrol boats exchange fire at night","A small leader stands between two giant hands offering handshakes","Families cross a frozen border river while guards watch","A tired leader at a desk with a thick report and a divided map"],
+ko:["눈 내린 국경 관문을 지나는 구호 트럭과 옛 사진을 든 이산가족","자물쇠가 채워진 공단 정문 앞에 선 양측 관계자","밤바다에서 교전하는 두 경비정","악수를 청하는 두 거대한 손 사이에 선 지도자","얼어붙은 국경 강을 건너는 가족들과 지켜보는 경비병","두꺼운 보고서와 분단 지도를 앞에 둔 지친 지도자"]};
+function scene(name,alt,tag,stamp,clip){
+  const m=clip&&!matchMedia("(prefers-reduced-motion:reduce)").matches
+    ?`<video src="img/${clip}.mp4" poster="img/${name}.jpg" autoplay muted loop playsinline aria-label="${esc(alt)}"></video>`
+    :`<img src="img/${name}.jpg" alt="${esc(alt)}">`;
+  return `<div class="scene">${m}${tag?`<span class="tag">${esc(tag)}</span>`:""}${stamp?`<span class="stamp">${esc(stamp)}</span>`:""}</div>`;
+}
+function chips(fx,u){
+  const a=fx.map((d,k)=>d?`<span class="${d>0?"up":"down"}">${u.stats[k]} ${d>0?"+":"−"}${Math.abs(d)}</span>`:"").filter(Boolean);
+  return a.length?`<div class="chips">${a.join(" · ")}</div>`:"";
+}
+
+function render(){
+  const L=S.lang,u=UI[L];
+  document.documentElement.lang=L;
+  $("title").textContent=u.title; $("proto").textContent=u.proto; $("foot").textContent=u.foot;
+  $("lang-en").setAttribute("aria-pressed",L==="en"); $("lang-ko").setAttribute("aria-pressed",L==="ko");
+  const showDelta=S.delta&&(S.phase==="reveal"||S.end);
+  $("meters").innerHTML=S.stats.map((v,k)=>{
+    const d=showDelta?S.delta[k]:0;
+    const dl=d?`<span class="delta ${d>0?"up":"down"}">${d>0?"+":"−"}${Math.abs(d)}</span>`:"";
+    return `<div class="meter${v<=LOCK?" low":""}"><div class="name">${u.stats[k]}</div><div><span class="val">${v}</span>${dl}</div><div class="bar"><i style="width:${v}%"></i></div></div>`;
+  }).join("");
+  const c=$("card");
+  if(!S.mode){
+    c.innerHTML=scene("intro",u.introH,"","")+`<h2>${u.introH}</h2><p>${u.intro}</p>
+      <div class="modes"><button class="choice" data-m="2">${u.m2}<small>${u.m2s}</small></button>
+      <button class="choice" data-m="1">${u.m1}<small>${u.m1s}</small></button></div>`;
+    c.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{S.mode=+b.dataset.m;render()});
+    snap(); return;
+  }
+  if(S.end){
+    const e=ENDS[S.end], h=S.how||{};
+    const good=S.end!=="collapse"&&S.stats[e.key]>=e.ok;
+    let how="";
+    if(h.gr){
+      how+=`<div>${u.proposed}: <strong>${u.paths[h.gr]}</strong></div><div>${u.voted}: <strong>${u.paths[h.cr]}</strong></div>`;
+      how+=`<div><span class="dice">🎲</span> ${h.agree?u.agree:`${u.split}: <strong>${u.paths[h.tipped]}</strong>.`} ${h.walked?u.walked:(h.road!=="status"?u.accepted:"")}</div>`;
+    }
+    if(h.fell) how+=`<div>${u.fell}</div>`;
+    c.innerHTML=scene("e_"+S.end,e.head[L],"",u.ending)+`<div class="ending-label">${u.ending}</div><h2>${esc(e.head[L])}</h2>
+      <p>${esc((good?e.good:e.bad)[L])}</p>
+      ${how?`<div class="how"><b>${u.howH}</b>${how}</div>`:""}
+      <div class="note"><b>${u.history}</b>${esc(e.hist[L])}</div>
+      <p>${u.noRight}</p>
+      <button class="next" id="replay">${u.replay}</button>`;
+    $("replay").onclick=replay; snap(); return;
+  }
+  const t=TURNS[S.turn];
+  if(S.phase==="pass"){
+    c.innerHTML=scene("pass",u.passH,"","")+`<span class="role cit">${u.cit}</span><h2>${u.passH}</h2><p>${u.pass}</p><button class="next" id="go">${u.passBtn}</button>`;
+    $("go").onclick=()=>{S.phase="cit";render()}; snap(); return;
+  }
+  let h=(S.phase==="cit"?scene("c"+(S.turn+1),u.citView,t.when[L],""):scene("t"+(S.turn+1),ALT[L][S.turn],t.when[L],"",CLIPS[S.turn]))+`<div class="when">${u.turn(S.turn+1,TURNS.length)} · ${t.when[L]}</div><h2>${esc(t.head[L])}</h2><p>${esc(t.text[L])}</p>`;
+  if(S.phase==="gov"){
+    h+=`<span class="role gov">${u.govTurn}</span><div class="choices">`+t.opts.map((o,i)=>{const lk=govLocked(i);
+      return `<button class="choice" data-g="${i}"${lk?" disabled":""}>${esc(o.t[L])}${lk?`<small>${u.lockSec}</small>`:""}</button>`}).join("")+`</div>`;
+  }else if(S.phase==="cit"){
+    h+=`<span class="role cit">${u.citTurn}</span><div class="choices">`+CIT[S.turn].map((o,i)=>{const lk=citLocked(i);
+      return `<button class="choice" data-c="${i}"${lk?" disabled":""}>${esc(o.t[L])}${lk?`<small>${u.lockPub}</small>`:""}</button>`}).join("")+`</div>`;
+  }else{
+    const g=t.opts[S.g], ci=CIT[S.turn][S.c], e=EVENTS[S.ev];
+    h+=`<div class="reveal">
+      <div class="rv"><b>${u.gov}</b><p><strong>${esc(g.t[L])}</strong></p><p>${esc(g.r[L])}</p>${chips(S.gfx,u)}</div>
+      <div class="rv cit"><b>${u.cit}</b><p><strong>${esc(ci.t[L])}</strong></p><p>${esc(CIT_R[S.turn][S.c][L])}</p><p>${ci.m>1?u.amp:ci.m<1?u.blunt:u.own}</p>${chips(ci.fx,u)}</div>
+      <div class="rv ev"><b><span class="dice">🎲</span> ${u.evt}</b><img class="evimg" src="img/ev${S.ev}.jpg" alt=""><p>${esc(e.t[L])}</p>${chips(e.fx,u)}</div>
+      </div><button class="next" id="next">${u.next}</button>`;
+  }
+  c.innerHTML=h;
+  c.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>chooseGov(+b.dataset.g));
+  c.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>chooseCit(+b.dataset.c));
+  if($("next")) $("next").onclick=next;
+  snap();
+}
+function snap(){ try{ window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>S) }catch(e){} }
+function start(d){ S=(d&&d.v===3&&Array.isArray(d.stats))?d:fresh(); render(); }
+$("lang-en").onclick=()=>setLang("en"); $("lang-ko").onclick=()=>setLang("ko");
+if(window.claude&&window.claude.hot&&window.claude.hot.ready) window.claude.hot.ready(start); else start((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
+</script>
+</body>
+</html>
